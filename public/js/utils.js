@@ -28,6 +28,16 @@ async function apiRequest(endpoint, options = {}) {
     return data;
 }
 
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    }[char]));
+}
+
 function formatCurrency(amount) {
     return new Intl.NumberFormat('en-IN', {
         style: 'currency',
@@ -86,12 +96,36 @@ function addToCart(product, quantity = 1) {
             variant: product.variant,
             price: parseFloat(product.price),
             image: product.image,
+            category: product.category,
             quantity
         });
     }
 
     saveCart(cart);
     showToast('Added to cart!', 'success');
+}
+
+// Prices and names can change after an item is saved in the cart. Returns true
+// when something the customer would notice has changed.
+function refreshCart(products) {
+    const cart = getCart();
+    let changed = false;
+
+    const fresh = cart.flatMap(item => {
+        const product = products.find(p => p.id === item.id);
+        if (!product) {
+            changed = true;
+            return [];
+        }
+
+        const price = parseFloat(product.price);
+        if (price !== item.price) changed = true;
+        const { name, variant, image, category } = product;
+        return [{ ...item, name, variant, image, category, price }];
+    });
+
+    if (cart.length > 0) saveCart(fresh);
+    return changed;
 }
 
 function removeFromCart(productId) {

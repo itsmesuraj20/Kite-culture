@@ -20,12 +20,10 @@ Production-ready e-commerce website for selling Manjha and Kites.
 ### 2. Database Setup
 
 ```bash
-# Create database
 createdb kite_culture
-
-# Run schema
-psql -d kite_culture -f database/schema.sql
 ```
+
+The app creates its tables and sample products the first time it starts.
 
 ### 3. Environment Variables
 
@@ -49,6 +47,16 @@ npm run dev
 # Production
 npm start
 ```
+
+## Admin
+
+Sign in at `/admin/login` to manage orders and products. `ADMIN_USERNAME` and `ADMIN_PASSWORD` are only read when the admin account is first created.
+
+Uploaded product photos are stored in the database, so a database backup includes them.
+
+## Deploy
+
+`render.yaml` describes the web service and database for [Render](https://render.com). Create a new Blueprint from this repository and enter the Razorpay values when asked. Render generates the admin password; find it under the service's Environment tab.
 
 ## WhatsApp Templates Required
 

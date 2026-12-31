@@ -4,13 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Kite Culture - Premium Kites & Manjha</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&display=swap">
     <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
     <header>
         <div class="container">
             <a href="/" class="logo">
-                <span class="logo-icon">🪁</span>
+                <svg viewBox="20 16 160 180" aria-hidden="true">
+                    <path d="M100 160 78 190h44z" fill="#12233f"/>
+                    <path d="M100 22 28 92l72 76z" fill="#d6135b"/>
+                    <path d="M100 22l72 70-72 76z" fill="#ffb61e"/>
+                </svg>
                 <span>Kite Culture</span>
             </a>
             <nav>
@@ -20,27 +27,43 @@
                     <li><a href="#contact">Contact</a></li>
                 </ul>
             </nav>
-            <div class="cart-icon" title="Cart">
-                🛒
+            <button type="button" class="cart-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2"/>
+                </svg>
+                Cart
                 <span class="cart-count" style="display: none;">0</span>
-            </div>
+            </button>
         </div>
     </header>
 
     <main>
-        <div class="container">
-            <section class="hero">
-                <h1>Soar Higher</h1>
-                <p>Premium kites and manjha crafted for the perfect flying experience</p>
-            </section>
+        <section class="hero">
+            <div class="container">
+                <div class="hero-copy">
+                    <h1>Kai po che!</h1>
+                    <p>Patangs, fighters, box kites and deltas, with manjha from 6 to 12 cord to fly them on.</p>
+                    <div class="hero-actions">
+                        <a href="#products" class="btn btn-primary" data-shop="kite">Shop kites</a>
+                        <a href="#products" class="btn btn-secondary" data-shop="manjha">Shop manjha</a>
+                    </div>
+                </div>
+                <svg class="hero-scene" id="heroScene" viewBox="0 0 640 560" aria-hidden="true"></svg>
+            </div>
+            <svg class="rooftops" viewBox="0 0 1440 110" preserveAspectRatio="xMidYMax slice" fill="currentColor" aria-hidden="true">
+                <path d="M0 110V62h90V48h120v22h60V40h16V18h54v22h40v36h110V58h150v22h70V52h36V34h10v18h84v28h90V60h130V38h20V14h60v24h50v38h100V56h140v20h60V46h110v110z"/>
+            </svg>
+        </section>
 
-            <section id="products">
-                <h2 class="section-title">Explore Collection</h2>
-                
-                <div class="category-tabs">
-                    <button class="tab-btn active" data-category="">All</button>
-                    <button class="tab-btn" data-category="kite">Kites</button>
-                    <button class="tab-btn" data-category="manjha">Manjha</button>
+        <section id="products">
+            <div class="container">
+                <div class="catalog-head">
+                    <h2 class="section-title">The shop</h2>
+                    <div class="category-tabs">
+                        <button type="button" class="tab-btn active" data-category="">All</button>
+                        <button type="button" class="tab-btn" data-category="kite">Kites</button>
+                        <button type="button" class="tab-btn" data-category="manjha">Manjha</button>
+                    </div>
                 </div>
 
                 <div id="loading" class="loading">
@@ -48,16 +71,16 @@
                     <p>Loading products...</p>
                 </div>
 
-                <div id="productsGrid" class="products-grid"></div>
-            </section>
-        </div>
+                <div id="productsGrid"></div>
+            </div>
+        </section>
     </main>
 
     <div class="cart-overlay" id="cartOverlay"></div>
-    <aside class="cart-sidebar" id="cartSidebar">
+    <aside class="cart-sidebar" id="cartSidebar" aria-label="Your cart">
         <div class="cart-header">
             <h2>Your Cart</h2>
-            <button class="cart-close">×</button>
+            <button type="button" class="cart-close" aria-label="Close cart">×</button>
         </div>
         <div class="cart-items" id="cartItems"></div>
         <div class="cart-footer">
@@ -74,7 +97,7 @@
             <div class="footer-content">
                 <div class="footer-section">
                     <h3>Kite Culture</h3>
-                    <p>Your one-stop shop for premium kites and manjha.</p>
+                    <p>Kites and manjha, delivered to your door.</p>
                 </div>
                 <div class="footer-section">
                     <h3>Quick Links</h3>
@@ -87,9 +110,7 @@
                 <div class="footer-section">
                     <h3>Contact</h3>
                     <ul>
-                        <li>📞 +91 XXXXXXXXXX</li>
-                        <li>📧 info@kiteculture.com</li>
-                        <li>📍 Your City, India</li>
+                        <li><a href="mailto:info@kiteculture.com">info@kiteculture.com</a></li>
                     </ul>
                 </div>
             </div>
@@ -100,6 +121,7 @@
     </footer>
 
     <script src="/js/utils.js"></script>
+    <script src="/js/art.js"></script>
     <script src="/js/cart.js"></script>
     <script src="/js/products.js"></script>
 </body>

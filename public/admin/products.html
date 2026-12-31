@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Products - Kite Culture Admin</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&display=swap">
+    <link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+    <div class="admin-layout">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h2><svg viewBox="20 16 160 180" aria-hidden="true">
+                    <path d="M100 160 78 190h44z" fill="#12233f"/>
+                    <path d="M100 22 28 92l72 76z" fill="#d6135b"/>
+                    <path d="M100 22l72 70-72 76z" fill="#ffb61e"/>
+                </svg> <span>Kite Culture</span></h2>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="/admin/dashboard" class="nav-item">
+                    Orders
+                </a>
+                <a href="/admin/products" class="nav-item active">
+                    Products
+                </a>
+                <a href="/" class="nav-item" target="_blank">
+                    View shop
+                </a>
+            </nav>
+            <button class="logout-btn">Log out</button>
+        </aside>
+
+        <main class="main-content">
+            <div class="page-header">
+                <h1>Products</h1>
+                <button type="button" class="btn btn-primary" id="addProductBtn">Add product</button>
+            </div>
+
+            <div class="filters" id="productFilters">
+                <button type="button" class="filter-btn active" data-filter="all">All</button>
+                <button type="button" class="filter-btn" data-filter="kite">Kites</button>
+                <button type="button" class="filter-btn" data-filter="manjha">Manjha</button>
+                <button type="button" class="filter-btn" data-filter="hidden">Hidden</button>
+            </div>
+
+            <div class="table-responsive">
+                <table class="products-table">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Category</th>
+                            <th>Price</th>
+                            <th>Stock</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productsTable">
+                        <tr>
+                            <td colspan="6" class="loading">Loading products...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <div class="modal-overlay" id="productModal">
+        <form class="modal" id="productForm" role="dialog" aria-modal="true" aria-labelledby="productModalTitle" novalidate>
+            <div class="modal-header">
+                <h3 id="productModalTitle">Edit product</h3>
+                <button type="button" class="modal-close" data-action="close" aria-label="Close">×</button>
+            </div>
+            <div class="modal-body">
+                <div id="productError" class="alert alert-error" role="alert" hidden></div>
+
+                <div class="photo-field">
+                    <div id="photoPreview"></div>
+                    <div>
+                        <input type="file" id="photoInput" class="visually-hidden" accept="image/jpeg,image/png,image/webp">
+                        <label for="photoInput" class="btn btn-secondary">Choose photo</label>
+                        <button type="button" class="btn btn-secondary" id="removePhotoBtn" hidden>Remove photo</button>
+                        <p class="hint">JPG, PNG or WebP. Without a photo, the shop shows a drawing.</p>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="productName">Name</label>
+                    <input type="text" id="productName" maxlength="255">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="productPrice">Price (₹)</label>
+                        <input type="number" id="productPrice" min="1" step="0.01" inputmode="decimal">
+                    </div>
+                    <div class="form-group">
+                        <label for="productStock">Stock</label>
+                        <input type="number" id="productStock" min="0" step="1" inputmode="numeric">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="productCategory">Category</label>
+                        <select id="productCategory">
+                            <option value="kite">Kite</option>
+                            <option value="manjha">Manjha</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="productVariant">Colour or length</label>
+                        <input type="text" id="productVariant" maxlength="100" placeholder="e.g. Red or 1000 meters">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="productDescription">Description</label>
+                    <textarea id="productDescription" maxlength="1000"></textarea>
+                </div>
+                <label class="checkbox">
+                    <input type="checkbox" id="productActive">
+                    Show in shop
+                </label>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-action="close">Cancel</button>
+                <button type="submit" class="btn btn-primary" id="saveProductBtn">Save product</button>
+            </div>
+        </form>
+    </div>
+
+    <script src="/js/utils.js"></script>
+    <script src="/js/art.js"></script>
+    <script src="/js/admin-products.js"></script>
+</body>
+</html>

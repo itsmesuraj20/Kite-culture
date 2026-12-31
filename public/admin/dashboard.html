@@ -4,28 +4,38 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Dashboard - Kite Culture</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&display=swap">
     <link rel="stylesheet" href="/css/admin.css">
 </head>
 <body>
     <div class="admin-layout">
         <aside class="sidebar">
             <div class="sidebar-header">
-                <h2>🪁 <span>Kite Culture</span></h2>
+                <h2><svg viewBox="20 16 160 180" aria-hidden="true">
+                    <path d="M100 160 78 190h44z" fill="#12233f"/>
+                    <path d="M100 22 28 92l72 76z" fill="#d6135b"/>
+                    <path d="M100 22l72 70-72 76z" fill="#ffb61e"/>
+                </svg> <span>Kite Culture</span></h2>
             </div>
             <nav class="sidebar-nav">
                 <a href="/admin/dashboard" class="nav-item active">
-                    📊 <span>Dashboard</span>
+                    Orders
+                </a>
+                <a href="/admin/products" class="nav-item">
+                    Products
                 </a>
                 <a href="/" class="nav-item" target="_blank">
-                    🏪 <span>View Store</span>
+                    View shop
                 </a>
             </nav>
-            <button class="logout-btn">🚪 Logout</button>
+            <button class="logout-btn">Log out</button>
         </aside>
 
         <main class="main-content">
             <div class="page-header">
-                <h1>Orders Dashboard</h1>
+                <h1>Orders</h1>
             </div>
 
             <div id="statsContainer" class="stats-grid">
@@ -36,9 +46,6 @@
             </div>
 
             <div class="card">
-                <div class="card-header">
-                    <h2>Recent Orders</h2>
-                </div>
                 <div class="card-body">
                     <div class="filters">
                         <button class="filter-btn active" data-status="">All</button>
@@ -80,11 +87,11 @@
             <div class="modal">
                 <div class="modal-header">
                     <h3>Order Details</h3>
-                    <button class="modal-close" onclick="dashboard.closeModal()">×</button>
+                    <button class="modal-close" aria-label="Close" data-action="close-modal">×</button>
                 </div>
                 <div class="modal-body"></div>
                 <div class="modal-footer">
-                    <button class="btn btn-secondary" onclick="dashboard.closeModal()">Close</button>
+                    <button class="btn btn-secondary" data-action="close-modal">Close</button>
                 </div>
             </div>
         </div>
@@ -96,7 +103,7 @@
             <div class="modal">
                 <div class="modal-header">
                     <h3>Update Dispatch Status</h3>
-                    <button class="modal-close" onclick="dashboard.closeModal()">×</button>
+                    <button class="modal-close" aria-label="Close" data-action="close-modal">×</button>
                 </div>
                 <div class="modal-body">
                     <div class="dispatch-form">
@@ -111,8 +118,8 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button class="btn btn-secondary" onclick="dashboard.closeModal()">Cancel</button>
-                    <button class="btn btn-success" onclick="dashboard.submitDispatch()">Confirm Dispatch</button>
+                    <button class="btn btn-secondary" data-action="close-modal">Cancel</button>
+                    <button class="btn btn-success" id="confirmDispatchBtn">Confirm Dispatch</button>
                 </div>
             </div>
         </div>

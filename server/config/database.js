@@ -1,8 +1,13 @@
 const { Pool } = require('pg');
 
+// Hosted databases on a private network may not use SSL, so allow an override.
+const useSsl = process.env.DATABASE_SSL
+    ? process.env.DATABASE_SSL === 'true'
+    : process.env.NODE_ENV === 'production';
+
 const pool = new Pool({
     connectionString: process.env.DATABASE_URL,
-    ssl: process.env.NODE_ENV === 'production' ? { rejectUnauthorized: false } : false
+    ssl: useSsl ? { rejectUnauthorized: false } : false
 });
 
 pool.on('error', (err) => {

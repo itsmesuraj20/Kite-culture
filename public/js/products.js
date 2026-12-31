@@ -4,104 +4,8 @@ class ProductCatalog {
         this.currentCategory = null;
         this.productsContainer = document.getElementById('productsGrid');
         this.loadingEl = document.getElementById('loading');
-        this.dummyProducts = this.getDummyProducts();
 
         this.init();
-    }
-
-    getDummyProducts() {
-        return [
-            {
-                id: 'dummy-1',
-                name: 'Premium Manjha - 12 Cord',
-                price: 250.00,
-                variant: '1000 meters',
-                stock: 100,
-                image: 'https://images.unsplash.com/photo-1606092195730-5d7b9af1efc5?w=400&h=300&fit=crop',
-                category: 'manjha'
-            },
-            {
-                id: 'dummy-2',
-                name: 'Premium Manjha - 9 Cord',
-                price: 200.00,
-                variant: '1000 meters',
-                stock: 150,
-                image: 'https://images.unsplash.com/photo-1606092195730-5d7b9af1efc5?w=400&h=300&fit=crop',
-                category: 'manjha'
-            },
-            {
-                id: 'dummy-3',
-                name: 'Fighter Manjha - 6 Cord',
-                price: 150.00,
-                variant: '1000 meters',
-                stock: 200,
-                image: 'https://images.unsplash.com/photo-1606092195730-5d7b9af1efc5?w=400&h=300&fit=crop',
-                category: 'manjha'
-            },
-            {
-                id: 'dummy-4',
-                name: 'Glass Coated Manjha',
-                price: 350.00,
-                variant: '500 meters',
-                stock: 80,
-                image: 'https://images.unsplash.com/photo-1606092195730-5d7b9af1efc5?w=400&h=300&fit=crop',
-                category: 'manjha'
-            },
-            {
-                id: 'dummy-5',
-                name: 'Diamond Kite - Large',
-                price: 180.00,
-                variant: 'Red',
-                stock: 50,
-                image: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&h=300&fit=crop',
-                category: 'kite'
-            },
-            {
-                id: 'dummy-6',
-                name: 'Diamond Kite - Large',
-                price: 180.00,
-                variant: 'Blue',
-                stock: 50,
-                image: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&h=300&fit=crop',
-                category: 'kite'
-            },
-            {
-                id: 'dummy-7',
-                name: 'Fighter Kite - Medium',
-                price: 120.00,
-                variant: 'Multicolor',
-                stock: 100,
-                image: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&h=300&fit=crop',
-                category: 'kite'
-            },
-            {
-                id: 'dummy-8',
-                name: 'Box Kite - Premium',
-                price: 450.00,
-                variant: 'Rainbow',
-                stock: 30,
-                image: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&h=300&fit=crop',
-                category: 'kite'
-            },
-            {
-                id: 'dummy-9',
-                name: 'Delta Kite - Kids',
-                price: 80.00,
-                variant: 'Cartoon Print',
-                stock: 200,
-                image: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&h=300&fit=crop',
-                category: 'kite'
-            },
-            {
-                id: 'dummy-10',
-                name: 'Patang Traditional',
-                price: 100.00,
-                variant: 'Assorted',
-                stock: 300,
-                image: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&h=300&fit=crop',
-                category: 'kite'
-            }
-        ];
     }
 
     async init() {
@@ -119,6 +23,22 @@ class ProductCatalog {
                 e.target.classList.add('active');
             });
         });
+
+        document.querySelectorAll('[data-shop]').forEach(link => {
+            link.addEventListener('click', () => {
+                document.querySelector(`.tab-btn[data-category="${link.dataset.shop}"]`)?.click();
+            });
+        });
+
+        this.productsContainer.addEventListener('click', (e) => {
+            const button = e.target.closest('[data-action]');
+            if (!button) return;
+
+            const { action, id } = button.dataset;
+            if (action === 'decrement') this.decrementQty(id);
+            if (action === 'increment') this.incrementQty(id);
+            if (action === 'add') this.addToCart(id);
+        });
     }
 
     async loadProducts() {
@@ -126,14 +46,12 @@ class ProductCatalog {
             this.showLoading();
             const response = await apiRequest('/products');
             this.products = response.data;
-            this.hideLoading();
+            if (refreshCart(this.products)) showToast('Your cart was updated with the latest prices');
             this.render();
+            this.hideLoading();
         } catch (error) {
             console.error('Failed to load products:', error);
-            console.log('Using dummy products for testing...');
-            this.products = this.dummyProducts;
-            this.hideLoading();
-            this.render();
+            this.showError('Failed to load products. Please refresh the page.');
         }
     }
 
@@ -152,45 +70,67 @@ class ProductCatalog {
 
         if (filtered.length === 0) {
             this.productsContainer.innerHTML = `
-                <div class="empty-state" style="grid-column: 1/-1; text-align: center; padding: 40px;">
+                <div class="empty-state">
                     <p>No products found</p>
                 </div>
             `;
             return;
         }
 
-        this.productsContainer.innerHTML = filtered.map(product => `
-            <div class="product-card">
-                <img src="${product.image || '/images/placeholder.jpg'}" alt="${product.name}" class="product-image">
-                <div class="product-info">
-                    <h3 class="product-name">${product.name}</h3>
-                    <p class="product-variant">${product.variant || ''}</p>
-                    <p class="product-price">${formatCurrency(product.price)}</p>
-                    <p class="product-stock ${product.stock > 0 ? 'in-stock' : 'out-of-stock'}">
-                        ${product.stock > 0 ? `${product.stock} in stock` : 'Out of stock'}
-                    </p>
-                    ${product.stock > 0 ? `
-                        <div class="quantity-selector">
-                            <button class="qty-btn" onclick="catalog.decrementQty('${product.id}')">−</button>
-                            <input type="number" class="qty-input" id="qty-${product.id}" value="1" min="1" max="${product.stock}">
-                            <button class="qty-btn" onclick="catalog.incrementQty('${product.id}', ${product.stock})">+</button>
-                        </div>
-                        <button class="btn btn-primary btn-block" onclick="catalog.addToCart('${product.id}')">
-                            Add to Cart
-                        </button>
-                    ` : `
-                        <button class="btn btn-primary btn-block" disabled>
-                            Out of Stock
-                        </button>
-                    `}
+        const groups = [
+            { category: 'kite', title: 'Kites' },
+            { category: 'manjha', title: 'Manjha' }
+        ];
+
+        this.productsContainer.innerHTML = groups.map(({ category, title }) => {
+            const products = filtered.filter(p => p.category === category);
+            if (products.length === 0) return '';
+
+            return `
+                <div class="product-group">
+                    ${this.currentCategory ? '' : `<h3>${title}</h3>`}
+                    <div class="products-row products-row-${category}">
+                        ${products.map(p => this.renderCard(p)).join('')}
+                    </div>
                 </div>
-            </div>
-        `).join('');
+            `;
+        }).join('');
     }
 
-    incrementQty(productId, maxStock) {
+    renderCard(product) {
+        const inStock = product.stock > 0;
+        const label = escapeHtml(`${product.name} ${product.variant || ''}`.trim());
+
+        return `
+            <article class="product-card">
+                ${productArt(product, 'product-image')}
+                <div class="product-info">
+                    <div class="product-heading">
+                        <h4 class="product-name">${escapeHtml(product.name)}</h4>
+                        <p class="product-price">${formatCurrency(product.price)}</p>
+                    </div>
+                    <p class="product-variant">${escapeHtml(product.variant || '')}</p>
+                    <p class="product-description">${escapeHtml(product.description || '')}</p>
+                    <div class="product-buy">
+                        ${inStock ? `
+                            <div class="quantity-selector">
+                                <button type="button" class="qty-btn" data-action="decrement" data-id="${product.id}" aria-label="Decrease quantity of ${label}">−</button>
+                                <input type="number" class="qty-input" id="qty-${product.id}" value="1" min="1" max="${product.stock}" aria-label="Quantity of ${label}">
+                                <button type="button" class="qty-btn" data-action="increment" data-id="${product.id}" aria-label="Increase quantity of ${label}">+</button>
+                            </div>
+                            <button type="button" class="btn btn-primary" data-action="add" data-id="${product.id}">Add to cart</button>
+                        ` : `
+                            <button type="button" class="btn" disabled>Out of stock</button>
+                        `}
+                    </div>
+                </div>
+            </article>
+        `;
+    }
+
+    incrementQty(productId) {
         const input = document.getElementById(`qty-${productId}`);
-        if (parseInt(input.value) < maxStock) {
+        if (parseInt(input.value) < parseInt(input.max)) {
             input.value = parseInt(input.value) + 1;
         }
     }
@@ -218,7 +158,7 @@ class ProductCatalog {
 
     hideLoading() {
         if (this.loadingEl) this.loadingEl.style.display = 'none';
-        if (this.productsContainer) this.productsContainer.style.display = 'grid';
+        if (this.productsContainer) this.productsContainer.style.display = '';
     }
 
     showError(message) {
@@ -226,7 +166,7 @@ class ProductCatalog {
         if (this.productsContainer) {
             this.productsContainer.style.display = 'block';
             this.productsContainer.innerHTML = `
-                <div class="alert alert-error" style="grid-column: 1/-1;">
+                <div class="alert alert-error">
                     ${message}
                 </div>
             `;

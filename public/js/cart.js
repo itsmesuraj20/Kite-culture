@@ -13,7 +13,18 @@ class CartSidebar {
         document.querySelector('.cart-icon')?.addEventListener('click', () => this.open());
         document.querySelector('.cart-close')?.addEventListener('click', () => this.close());
         this.overlay?.addEventListener('click', () => this.close());
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && this.sidebar?.classList.contains('open')) this.close();
+        });
         this.checkoutBtn?.addEventListener('click', () => this.goToCheckout());
+        this.cartItems?.addEventListener('click', (e) => {
+            const button = e.target.closest('[data-action]');
+            if (!button) return;
+
+            const { action, id, quantity } = button.dataset;
+            if (action === 'update') this.updateQuantity(id, parseInt(quantity));
+            if (action === 'remove') this.removeItem(id);
+        });
     }
 
     open() {
@@ -35,25 +46,28 @@ class CartSidebar {
         if (cart.length === 0) {
             this.cartItems.innerHTML = `
                 <div class="cart-empty">
-                    <p>Your cart is empty</p>
+                    <svg viewBox="0 0 200 200" aria-hidden="true">${productShape({ name: 'Patang' })}</svg>
+                    <p>Your cart is empty. Add a kite or some manjha to get started.</p>
                 </div>
             `;
             this.checkoutBtn.disabled = true;
         } else {
             this.cartItems.innerHTML = cart.map(item => `
                 <div class="cart-item">
-                    <img src="${item.image || '/images/placeholder.jpg'}" alt="${item.name}" class="cart-item-image">
+                    ${productArt(item, 'cart-item-image')}
                     <div class="cart-item-details">
-                        <div class="cart-item-name">${item.name}</div>
-                        <div class="cart-item-variant">${item.variant || ''}</div>
-                        <div class="quantity-selector">
-                            <button class="qty-btn" onclick="cartSidebar.updateQuantity('${item.id}', ${item.quantity - 1})">−</button>
-                            <span>${item.quantity}</span>
-                            <button class="qty-btn" onclick="cartSidebar.updateQuantity('${item.id}', ${item.quantity + 1})">+</button>
+                        <div class="cart-item-name">${escapeHtml(item.name)}</div>
+                        <div class="cart-item-variant">${escapeHtml(item.variant || '')}</div>
+                        <div class="cart-item-controls">
+                            <div class="quantity-selector">
+                                <button type="button" class="qty-btn" data-action="update" data-id="${escapeHtml(item.id)}" data-quantity="${item.quantity - 1}" aria-label="Decrease quantity">−</button>
+                                <span>${item.quantity}</span>
+                                <button type="button" class="qty-btn" data-action="update" data-id="${escapeHtml(item.id)}" data-quantity="${item.quantity + 1}" aria-label="Increase quantity">+</button>
+                            </div>
+                            <div class="cart-item-price">${formatCurrency(item.price * item.quantity)}</div>
                         </div>
-                        <div class="cart-item-price">${formatCurrency(item.price * item.quantity)}</div>
                     </div>
-                    <button class="cart-item-remove" onclick="cartSidebar.removeItem('${item.id}')">×</button>
+                    <button type="button" class="cart-item-remove" data-action="remove" data-id="${escapeHtml(item.id)}" aria-label="Remove ${escapeHtml(item.name)}">×</button>
                 </div>
             `).join('');
             this.checkoutBtn.disabled = false;

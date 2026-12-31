@@ -75,7 +75,44 @@ const dispatchValidation = [
     validate
 ];
 
+const productIdValidation = [
+    param('id').isUUID().withMessage('Invalid product ID'),
+    validate
+];
+
+// `image` is only ever set by the upload route.
+const rejectImage = body('image').not().exists().withMessage('Upload the photo separately');
+
+const productFields = (required) => {
+    const field = (name) => (required ? body(name) : body(name).optional());
+    return [
+        rejectImage,
+        field('name')
+            .isString().trim()
+            .isLength({ min: 2, max: 255 }).withMessage('Name must be 2-255 characters'),
+        field('price')
+            .isFloat({ min: 1, max: 9999999 }).withMessage('Price must be at least ₹1')
+            .isDecimal({ decimal_digits: '0,2' }).withMessage('Price can have at most 2 decimal places'),
+        field('stock')
+            .isInt({ min: 0, max: 1000000 }).withMessage('Stock must be a whole number, 0 or more'),
+        field('category')
+            .isIn(['kite', 'manjha']).withMessage('Category must be kite or manjha'),
+        body('variant').optional()
+            .isString().trim()
+            .isLength({ max: 100 }).withMessage('Variant must be 100 characters or fewer'),
+        body('description').optional()
+            .isString().trim()
+            .isLength({ max: 1000 }).withMessage('Description must be 1000 characters or fewer'),
+        body('isActive').optional()
+            .isBoolean({ strict: true }).withMessage('Visibility must be true or false'),
+        validate
+    ];
+};
+
 module.exports = {
+    productIdValidation,
+    productCreateValidation: productFields(true),
+    productUpdateValidation: productFields(false),
     checkoutValidation,
     orderIdValidation,
     paymentVerifyValidation,

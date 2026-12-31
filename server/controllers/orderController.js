@@ -66,7 +66,7 @@ const orderController = {
                 { customer_name: customerName, customer_mobile: customerMobile }
             );
 
-            await orderModel.updateRazorpayOrderId(order.order_id, razorpayOrder.id);
+            await orderModel.updateRazorpayOrderId(order.order_id, razorpayOrder.id, client);
 
             await client.query('COMMIT');
 
@@ -123,7 +123,7 @@ const orderController = {
             });
         }
 
-        const order = await orderModel.updatePaymentSuccess(
+        const { order, changed } = await orderModel.updatePaymentSuccess(
             razorpayOrderId,
             razorpayPaymentId,
             razorpaySignature
@@ -136,7 +136,9 @@ const orderController = {
             });
         }
 
-        whatsappService.sendPaymentConfirmation(order).catch(console.error);
+        if (changed) {
+            whatsappService.sendPaymentConfirmation(order).catch(console.error);
+        }
 
         res.json({
             success: true,
@@ -157,7 +159,7 @@ const orderController = {
             });
         }
 
-        if (order.status !== 'INITIATED') {
+        if (!['INITIATED', 'FAILED'].includes(order.status)) {
             return res.status(400).json({
                 success: false,
                 error: 'Order already processed',

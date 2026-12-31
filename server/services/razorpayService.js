@@ -6,8 +6,28 @@ const razorpay = new Razorpay({
     key_secret: process.env.RAZORPAY_KEY_SECRET
 });
 
+// Matches the sample values in .env.example as well as an empty key.
+const isPlaceholder = (value) => !value || /placeholder|x{6,}|^your_/i.test(value);
+
+const paymentError = (statusCode, message, hint) => {
+    const text = process.env.NODE_ENV === 'production' ? message : `${message} ${hint}`;
+    return Object.assign(new Error(text), { statusCode, expose: true });
+};
+
 const razorpayService = {
+    isConfigured() {
+        return !isPlaceholder(process.env.RAZORPAY_KEY_ID) && !isPlaceholder(process.env.RAZORPAY_KEY_SECRET);
+    },
+
     async createOrder(amount, orderId, notes = {}) {
+        if (!this.isConfigured()) {
+            throw paymentError(
+                503,
+                'Online payment is not available right now.',
+                'Add your Razorpay test keys to .env and restart the server.'
+            );
+        }
+
         const options = {
             amount: Math.round(amount * 100),
             currency: 'INR',
@@ -18,8 +38,18 @@ const razorpayService = {
             }
         };
 
-        const order = await razorpay.orders.create(options);
-        return order;
+        try {
+            return await razorpay.orders.create(options);
+        } catch (error) {
+            // The SDK rejects with a plain object, which has no message of its own.
+            const reason = error.error?.description || error.message || 'Unknown error';
+            console.error('Razorpay order creation failed:', error.statusCode, reason);
+            throw paymentError(
+                502,
+                'We could not start the payment. Please try again.',
+                `Razorpay said: ${reason}`
+            );
+        }
     },
 
     verifyPaymentSignature(razorpayOrderId, razorpayPaymentId, razorpaySignature) {
@@ -33,6 +63,9 @@ const razorpayService = {
     },
 
     verifyWebhookSignature(body, signature) {
+        // A sample secret is public, so anyone could forge a payment with it.
+        if (process.env.NODE_ENV === 'production' && isPlaceholder(process.env.RAZORPAY_WEBHOOK_SECRET)) return false;
+
         const expectedSignature = crypto
             .createHmac('sha256', process.env.RAZORPAY_WEBHOOK_SECRET)
             .update(body)

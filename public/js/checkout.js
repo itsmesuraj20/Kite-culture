@@ -5,15 +5,28 @@ class CheckoutPage {
         this.submitBtn = document.getElementById('submitBtn');
         this.orderId = new URLSearchParams(window.location.search).get('orderId');
 
+        this.pendingOrder = null;
+
         this.init();
     }
 
     async init() {
         if (this.orderId) {
+            this.bindEvents();
             await this.loadExistingOrder();
         } else {
+            await this.refreshPrices();
             this.renderSummary();
             this.bindEvents();
+        }
+    }
+
+    async refreshPrices() {
+        try {
+            const response = await apiRequest('/products');
+            if (refreshCart(response.data)) showToast('Your cart was updated with the latest prices');
+        } catch (error) {
+            console.error('Could not refresh prices:', error);
         }
     }
 
@@ -30,10 +43,14 @@ class CheckoutPage {
         }
 
         this.summaryContainer.innerHTML = `
-            <h3>Order Summary</h3>
+            <h3>Your order</h3>
             ${cart.map(item => `
                 <div class="summary-item">
-                    <span>${item.name} ${item.variant ? `(${item.variant})` : ''} × ${item.quantity}</span>
+                    ${productArt(item, 'summary-thumb')}
+                    <span>
+                        ${escapeHtml(item.name)}
+                        <small>${item.variant ? `${escapeHtml(item.variant)}, ` : ''}qty ${item.quantity}</small>
+                    </span>
                     <span>${formatCurrency(item.price * item.quantity)}</span>
                 </div>
             `).join('')}
@@ -46,6 +63,19 @@ class CheckoutPage {
 
     async handleSubmit(e) {
         e.preventDefault();
+
+        if (typeof Razorpay === 'undefined') {
+            showToast('The payment window could not load. Turn off any ad blocker for this site and refresh.', 'error');
+            return;
+        }
+
+        // The order already exists, so retry its payment instead of ordering again.
+        if (this.pendingOrder) {
+            this.openPayment();
+            return;
+        }
+
+        if (this.orderId) return;
 
         const customerName = document.getElementById('customerName').value.trim();
         const customerMobile = document.getElementById('customerMobile').value.trim();
@@ -89,11 +119,12 @@ class CheckoutPage {
                 })
             });
 
-            this.initiatePayment(response.data, customerName, customerMobile);
+            this.pendingOrder = { ...response.data, customerName, customerMobile };
+            this.lockDetails();
+            this.openPayment();
         } catch (error) {
             showToast(error.message || 'Failed to create order', 'error');
-            this.submitBtn.disabled = false;
-            this.submitBtn.textContent = 'Proceed to Pay';
+            this.resetButton('Proceed to Pay');
         }
     }
 
@@ -104,14 +135,14 @@ class CheckoutPage {
 
             document.getElementById('customerName').value = data.customerName;
             document.getElementById('customerMobile').value = data.customerMobile;
-            document.getElementById('customerName').disabled = true;
-            document.getElementById('customerMobile').disabled = true;
+            document.getElementById('customerAddress').closest('.form-group').hidden = true;
+            this.lockDetails();
 
             this.summaryContainer.innerHTML = `
-                <h3>Order Summary</h3>
+                <h3>Your order</h3>
                 <div class="summary-item">
                     <span>Order ID</span>
-                    <span>${data.orderId}</span>
+                    <span>${escapeHtml(data.orderId)}</span>
                 </div>
                 <div class="summary-total">
                     <span>Total</span>
@@ -119,17 +150,45 @@ class CheckoutPage {
                 </div>
             `;
 
-            this.initiatePayment(data, data.customerName, data.customerMobile);
+            this.pendingOrder = data;
         } catch (error) {
             showToast(error.message || 'Order not found or already processed', 'error');
             setTimeout(() => window.location.href = '/', 2000);
+            return;
+        }
+
+        if (typeof Razorpay !== 'undefined') this.openPayment();
+    }
+
+    lockDetails() {
+        ['customerName', 'customerMobile', 'customerAddress'].forEach(id => {
+            document.getElementById(id).disabled = true;
+        });
+    }
+
+    resetButton(label) {
+        this.submitBtn.disabled = false;
+        this.submitBtn.textContent = label;
+    }
+
+    openPayment() {
+        this.submitBtn.disabled = true;
+        this.submitBtn.textContent = 'Processing...';
+
+        try {
+            const { customerName, customerMobile } = this.pendingOrder;
+            this.initiatePayment(this.pendingOrder, customerName, customerMobile);
+        } catch (error) {
+            console.error('Failed to open payment:', error);
+            showToast('The payment window could not open. Please try again.', 'error');
+            this.resetButton('Retry Payment');
         }
     }
 
     initiatePayment(orderData, name, mobile) {
         const options = {
             key: orderData.razorpayKeyId,
-            amount: orderData.amount * 100,
+            amount: Math.round(orderData.amount * 100),
             currency: orderData.currency,
             name: 'Kite Culture',
             description: `Order #${orderData.orderId}`,
@@ -139,16 +198,15 @@ class CheckoutPage {
                 contact: mobile
             },
             theme: {
-                color: '#e63946'
+                color: '#d6135b'
             },
             handler: async (response) => {
                 await this.verifyPayment(response, orderData.orderId);
             },
             modal: {
                 ondismiss: () => {
-                    this.submitBtn.disabled = false;
-                    this.submitBtn.textContent = 'Proceed to Pay';
-                    showToast('Payment cancelled', 'warning');
+                    this.resetButton('Retry Payment');
+                    showToast('Payment not completed. You can try again.', 'warning');
                 }
             }
         };
@@ -156,8 +214,7 @@ class CheckoutPage {
         const rzp = new Razorpay(options);
         rzp.on('payment.failed', (response) => {
             showToast('Payment failed: ' + response.error.description, 'error');
-            this.submitBtn.disabled = false;
-            this.submitBtn.textContent = 'Retry Payment';
+            this.resetButton('Retry Payment');
         });
 
         rzp.open();

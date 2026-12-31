@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Checkout - Kite Culture</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Latin:wdth,wght@75..125,100..800&display=swap">
     <link rel="stylesheet" href="/css/styles.css">
     <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 </head>
@@ -11,7 +14,11 @@
     <header>
         <div class="container">
             <a href="/" class="logo">
-                <span class="logo-icon">🪁</span>
+                <svg viewBox="20 16 160 180" aria-hidden="true">
+                    <path d="M100 160 78 190h44z" fill="#12233f"/>
+                    <path d="M100 22 28 92l72 76z" fill="#d6135b"/>
+                    <path d="M100 22l72 70-72 76z" fill="#ffb61e"/>
+                </svg>
                 <span>Kite Culture</span>
             </a>
             <nav>
@@ -29,34 +36,36 @@
                 <h1 class="section-title">Checkout</h1>
 
                 <form id="checkoutForm" class="checkout-form">
+                    <div class="checkout-fields">
+                        <div class="form-group">
+                            <label for="customerName">Full Name</label>
+                            <input type="text" id="customerName" name="customerName" required 
+                                   placeholder="Enter your full name" minlength="2" maxlength="255">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="customerMobile">Mobile Number</label>
+                            <input type="tel" id="customerMobile" name="customerMobile" required
+                                   placeholder="10-digit mobile number" pattern="[6-9][0-9]{9}" maxlength="10">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="customerAddress">Delivery Address</label>
+                            <textarea id="customerAddress" name="customerAddress" required
+                                      placeholder="Enter your complete delivery address" 
+                                      minlength="10" maxlength="500"></textarea>
+                        </div>
+
+                        <button type="submit" id="submitBtn" class="btn btn-primary btn-block">
+                            Proceed to Pay
+                        </button>
+                    </div>
+
                     <div id="orderSummary" class="order-summary">
                         <div class="loading">
                             <div class="spinner"></div>
                         </div>
                     </div>
-
-                    <div class="form-group">
-                        <label for="customerName">Full Name *</label>
-                        <input type="text" id="customerName" name="customerName" required 
-                               placeholder="Enter your full name" minlength="2" maxlength="255">
-                    </div>
-
-                    <div class="form-group">
-                        <label for="customerMobile">Mobile Number *</label>
-                        <input type="tel" id="customerMobile" name="customerMobile" required
-                               placeholder="10-digit mobile number" pattern="[6-9][0-9]{9}" maxlength="10">
-                    </div>
-
-                    <div class="form-group">
-                        <label for="customerAddress">Delivery Address *</label>
-                        <textarea id="customerAddress" name="customerAddress" required
-                                  placeholder="Enter your complete delivery address" 
-                                  minlength="10" maxlength="500"></textarea>
-                    </div>
-
-                    <button type="submit" id="submitBtn" class="btn btn-primary btn-block">
-                        Proceed to Pay
-                    </button>
                 </form>
             </div>
         </div>
@@ -71,6 +80,7 @@
     </footer>
 
     <script src="/js/utils.js"></script>
+    <script src="/js/art.js"></script>
     <script src="/js/checkout.js"></script>
 </body>
 </html>

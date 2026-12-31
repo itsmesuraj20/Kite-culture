@@ -90,8 +90,23 @@ class AdminDashboard {
         });
 
         document.querySelector('.logout-btn')?.addEventListener('click', () => this.logout());
-        document.querySelector('.modal-overlay')?.addEventListener('click', (e) => {
-            if (e.target === e.currentTarget) this.closeModal();
+        document.querySelectorAll('.modal-overlay').forEach(overlay => {
+            overlay.addEventListener('click', (e) => {
+                if (e.target === e.currentTarget) this.closeModal();
+            });
+        });
+        document.querySelectorAll('[data-action="close-modal"]').forEach(btn => {
+            btn.addEventListener('click', () => this.closeModal());
+        });
+        document.getElementById('confirmDispatchBtn')?.addEventListener('click', () => this.submitDispatch());
+
+        this.ordersContainer.addEventListener('click', (e) => {
+            const button = e.target.closest('[data-action]');
+            if (!button) return;
+
+            const { action, orderId } = button.dataset;
+            if (action === 'view') this.viewOrder(orderId);
+            if (action === 'dispatch') this.showDispatchModal(orderId);
         });
     }
 
@@ -170,17 +185,17 @@ class AdminDashboard {
 
         this.ordersContainer.innerHTML = this.orders.map(order => `
             <tr>
-                <td><strong>${order.order_id}</strong></td>
-                <td>${order.customer_name}</td>
-                <td>${order.customer_mobile}</td>
+                <td><strong>${escapeHtml(order.order_id)}</strong></td>
+                <td>${escapeHtml(order.customer_name)}</td>
+                <td>${escapeHtml(order.customer_mobile)}</td>
                 <td>${formatCurrency(order.total_amount)}</td>
                 <td><span class="status-badge status-${order.status.toLowerCase()}">${order.status}</span></td>
                 <td>${formatDate(order.created_at)}</td>
                 <td>
                     <div class="actions">
-                        <button class="btn btn-sm btn-info" onclick="dashboard.viewOrder('${order.order_id}')">View</button>
+                        <button class="btn btn-sm btn-info" data-action="view" data-order-id="${escapeHtml(order.order_id)}">View</button>
                         ${order.status === 'PAID' ? `
-                            <button class="btn btn-sm btn-success" onclick="dashboard.showDispatchModal('${order.order_id}')">Dispatch</button>
+                            <button class="btn btn-sm btn-success" data-action="dispatch" data-order-id="${escapeHtml(order.order_id)}">Dispatch</button>
                         ` : ''}
                     </div>
                 </td>
@@ -207,7 +222,7 @@ class AdminDashboard {
                 <div class="detail-grid">
                     <div class="detail-item">
                         <span class="detail-label">Order ID</span>
-                        <span class="detail-value">${order.order_id}</span>
+                        <span class="detail-value">${escapeHtml(order.order_id)}</span>
                     </div>
                     <div class="detail-item">
                         <span class="detail-label">Status</span>
@@ -229,15 +244,15 @@ class AdminDashboard {
                 <div class="detail-grid">
                     <div class="detail-item">
                         <span class="detail-label">Name</span>
-                        <span class="detail-value">${order.customer_name}</span>
+                        <span class="detail-value">${escapeHtml(order.customer_name)}</span>
                     </div>
                     <div class="detail-item">
                         <span class="detail-label">Mobile</span>
-                        <span class="detail-value">${order.customer_mobile}</span>
+                        <span class="detail-value">${escapeHtml(order.customer_mobile)}</span>
                     </div>
                     <div class="detail-item" style="grid-column: 1/-1;">
                         <span class="detail-label">Address</span>
-                        <span class="detail-value">${order.customer_address}</span>
+                        <span class="detail-value">${escapeHtml(order.customer_address)}</span>
                     </div>
                 </div>
             </div>
@@ -257,8 +272,8 @@ class AdminDashboard {
                     <tbody>
                         ${order.items.map(item => `
                             <tr>
-                                <td>${item.product_name}</td>
-                                <td>${item.product_variant || '-'}</td>
+                                <td>${escapeHtml(item.product_name)}</td>
+                                <td>${escapeHtml(item.product_variant || '-')}</td>
                                 <td>${item.quantity}</td>
                                 <td>${formatCurrency(item.unit_price)}</td>
                                 <td>${formatCurrency(item.total_price)}</td>
@@ -274,11 +289,11 @@ class AdminDashboard {
                     <div class="detail-grid">
                         <div class="detail-item">
                             <span class="detail-label">Razorpay Order ID</span>
-                            <span class="detail-value">${order.razorpay_order_id}</span>
+                            <span class="detail-value">${escapeHtml(order.razorpay_order_id)}</span>
                         </div>
                         <div class="detail-item">
                             <span class="detail-label">Payment ID</span>
-                            <span class="detail-value">${order.razorpay_payment_id}</span>
+                            <span class="detail-value">${escapeHtml(order.razorpay_payment_id)}</span>
                         </div>
                     </div>
                 </div>
@@ -290,11 +305,11 @@ class AdminDashboard {
                     <div class="detail-grid">
                         <div class="detail-item">
                             <span class="detail-label">Status</span>
-                            <span class="detail-value">${order.dispatch_status}</span>
+                            <span class="detail-value">${escapeHtml(order.dispatch_status)}</span>
                         </div>
                         <div class="detail-item" style="grid-column: 1/-1;">
                             <span class="detail-label">Notes</span>
-                            <span class="detail-value">${order.dispatch_notes || '-'}</span>
+                            <span class="detail-value">${escapeHtml(order.dispatch_notes || '-')}</span>
                         </div>
                     </div>
                 </div>

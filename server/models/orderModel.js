@@ -1,10 +1,11 @@
 const db = require('../config/database');
-const { v4: uuidv4 } = require('uuid');
+const crypto = require('crypto');
 
 const orderModel = {
     generateOrderId() {
         const timestamp = Date.now().toString(36).toUpperCase();
-        const random = Math.random().toString(36).substring(2, 6).toUpperCase();
+        // Anyone holding an order ID can open that order, so it must not be guessable.
+        const random = crypto.randomBytes(8).toString('hex').toUpperCase();
         return `KC${timestamp}${random}`;
     },
 
@@ -63,31 +64,81 @@ const orderModel = {
         return result.rows;
     },
 
-    async updateRazorpayOrderId(orderId, razorpayOrderId) {
-        const result = await db.query(
+    async updateRazorpayOrderId(orderId, razorpayOrderId, client = db) {
+        const result = await client.query(
             'UPDATE orders SET razorpay_order_id = $1 WHERE order_id = $2 RETURNING *',
             [razorpayOrderId, orderId]
         );
         return result.rows[0];
     },
 
-    async updatePaymentSuccess(razorpayOrderId, paymentId, signature) {
-        const result = await db.query(
-            `UPDATE orders 
-             SET status = 'PAID', razorpay_payment_id = $1, razorpay_signature = $2
-             WHERE razorpay_order_id = $3
-             RETURNING *`,
-            [paymentId, signature, razorpayOrderId]
-        );
-        return result.rows[0];
+    // Razorpay reports the same payment through the browser and through webhooks,
+    // in any order and sometimes twice. Both functions below lock the order and
+    // report whether they changed it, so stock moves and messages happen once.
+    async updatePaymentSuccess(razorpayOrderId, paymentId, signature = null) {
+        return this.withLockedOrder(razorpayOrderId, async (order, client) => {
+            if (!['INITIATED', 'FAILED', 'CANCELLED'].includes(order.status)) {
+                return { order, changed: false };
+            }
+
+            // A failed attempt put the items back on sale, so take them again. The
+            // customer has paid, so stock may go below zero to show an oversale.
+            if (order.status === 'FAILED') {
+                await client.query(
+                    `UPDATE products p SET stock = p.stock - i.quantity
+                     FROM (SELECT product_id, SUM(quantity) AS quantity FROM order_items
+                           WHERE order_id = $1 GROUP BY product_id) i
+                     WHERE p.id = i.product_id`,
+                    [order.id]
+                );
+            }
+
+            const result = await client.query(
+                `UPDATE orders
+                 SET status = 'PAID', razorpay_payment_id = $1, razorpay_signature = $2
+                 WHERE id = $3 RETURNING *`,
+                [paymentId, signature, order.id]
+            );
+            return { order: result.rows[0], changed: true };
+        });
     },
 
     async updatePaymentFailed(razorpayOrderId) {
-        const result = await db.query(
-            `UPDATE orders SET status = 'FAILED' WHERE razorpay_order_id = $1 RETURNING *`,
-            [razorpayOrderId]
-        );
-        return result.rows[0];
+        return this.withLockedOrder(razorpayOrderId, async (order, client) => {
+            if (order.status !== 'INITIATED') return { order, changed: false };
+
+            await client.query(
+                `UPDATE products p SET stock = p.stock + i.quantity
+                 FROM (SELECT product_id, SUM(quantity) AS quantity FROM order_items
+                       WHERE order_id = $1 GROUP BY product_id) i
+                 WHERE p.id = i.product_id`,
+                [order.id]
+            );
+            const result = await client.query(
+                `UPDATE orders SET status = 'FAILED' WHERE id = $1 RETURNING *`,
+                [order.id]
+            );
+            return { order: result.rows[0], changed: true };
+        });
+    },
+
+    async withLockedOrder(razorpayOrderId, fn) {
+        const client = await db.getClient();
+        try {
+            await client.query('BEGIN');
+            const { rows } = await client.query(
+                'SELECT * FROM orders WHERE razorpay_order_id = $1 FOR UPDATE',
+                [razorpayOrderId]
+            );
+            const result = rows[0] ? await fn(rows[0], client) : { order: null, changed: false };
+            await client.query('COMMIT');
+            return result;
+        } catch (error) {
+            await client.query('ROLLBACK');
+            throw error;
+        } finally {
+            client.release();
+        }
     },
 
     async updateStatus(orderId, status) {

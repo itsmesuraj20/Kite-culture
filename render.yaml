@@ -1,0 +1,38 @@
+# Deploys the shop and its database on Render's free plans.
+services:
+  - type: web
+    name: kite-culture
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: kite-culture-db
+          property: connectionString
+      # Render's private network does not need SSL.
+      - key: DATABASE_SSL
+        value: "false"
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: JWT_SECRET
+        generateValue: true
+      # Render asks for these when you deploy.
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+
+databases:
+  - name: kite-culture-db
+    plan: free
+    region: singapore
